@@ -28,7 +28,7 @@ public final class VaultRepository {
     public let fileURL: URL
     public let transfersURL: URL
 
-    private let lock = NSLock()
+    private let stateLock = NSLock()
     private let mergeLock = NSLock()
     private let syncLock = NSLock()
     private var opened: Container?
@@ -57,8 +57,8 @@ public final class VaultRepository {
     }
 
     public var container: Container {
-        lock.lock()
-        defer { lock.unlock() }
+        stateLock.lock()
+        defer { stateLock.unlock() }
         if let c = opened { return c }
         // Force-try creation; on failure, create with fallback path is not expected on valid sandbox.
         let c = try! Container.openOrCreate(path: fileURL.path)
@@ -67,8 +67,8 @@ public final class VaultRepository {
     }
 
     public func containerChecked() throws -> Container {
-        lock.lock()
-        defer { lock.unlock() }
+        stateLock.lock()
+        defer { stateLock.unlock() }
         if let c = opened { return c }
         let c = try Container.openOrCreate(path: fileURL.path)
         opened = c
@@ -137,8 +137,8 @@ public final class VaultRepository {
     }
 
     public func keepSealed(_ draft: [UInt8]) {
-        lock.lock()
-        defer { lock.unlock() }
+        stateLock.lock()
+        defer { stateLock.unlock() }
         sealedDrafts.append(draft)
         while sealedDrafts.count > Self.maxSealed {
             sealedDrafts.removeFirst()
@@ -146,14 +146,14 @@ public final class VaultRepository {
     }
 
     public func allSealedDrafts() -> [[UInt8]] {
-        lock.lock()
-        defer { lock.unlock() }
+        stateLock.lock()
+        defer { stateLock.unlock() }
         return sealedDrafts
     }
 
     public func dropSealed(_ draft: [UInt8]) {
-        lock.lock()
-        defer { lock.unlock() }
+        stateLock.lock()
+        defer { stateLock.unlock() }
         if let idx = sealedDrafts.firstIndex(where: { $0 == draft }) {
             sealedDrafts.remove(at: idx)
         }
@@ -200,8 +200,8 @@ public final class VaultRepository {
         syncLock.lock()
         defer { syncLock.unlock() }
         lock()
-        lock.lock()
-        defer { lock.unlock() }
+        stateLock.lock()
+        defer { stateLock.unlock() }
         opened = nil
         return try restoreContainer(path: fileURL.path, source: copyURL.path, password: password, keyfile: keyfile)
     }

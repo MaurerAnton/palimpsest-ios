@@ -19,7 +19,7 @@ public struct LargeMerge: Equatable, Sendable {
 }
 
 /// Screens of the app (ported from AppViewModel.kt Screen).
-public enum AppScreen: Equatable, Sendable {
+public indirect enum AppScreen: Equatable, Sendable {
     case unlock
     case createVault
     case entryList

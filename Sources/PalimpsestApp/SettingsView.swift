@@ -48,6 +48,7 @@ struct SettingsView: View {
     }
 
     @State private var dialog: SettingsDialog? = nil
+    @State private var pendingBackupBytes: Data = Data()
     @State private var showBackupExporter = false
     @State private var showRestoreImporter = false
     @State private var pendingRestoreBytes: [UInt8]? = nil
@@ -244,6 +245,7 @@ struct SettingsView: View {
 
                 Section("Backup and transfer") {
                     Button {
+                        pendingBackupBytes = viewModel.backupData()
                         showBackupExporter = true
                     } label: {
                         Label {
@@ -529,10 +531,22 @@ struct SettingsView: View {
             }
             .fileExporter(
                 isPresented: $showBackupExporter,
-                document: DataFileDocument(data: Data()),
+                document: DataFileDocument(data: pendingBackupBytes),
                 contentType: .data,
                 defaultFilename: "backup-\(todayStamp).bin"
             ) { _ in }
+            .fileExporter(
+                isPresented: $showExportExporter,
+                document: DataFileDocument(data: pendingExportData()),
+                contentType: .data,
+                defaultFilename: "vault-\(todayStamp).bin"
+            ) { result in
+                if case .success(let url) = result {
+                    viewModel.finishExport(saveURL: url)
+                } else {
+                    viewModel.finishExport(saveURL: nil)
+                }
+            }
             .fileImporter(
                 isPresented: $showRestoreImporter,
                 allowedContentTypes: [.item],
@@ -557,18 +571,6 @@ struct SettingsView: View {
                 if let data = try? Data(contentsOf: url) {
                     pendingImportBytes = Array(data)
                     dialog = .importVault
-                }
-            }
-            .fileExporter(
-                isPresented: $showExportExporter,
-                document: DataFileDocument(data: pendingExportData()),
-                contentType: .data,
-                defaultFilename: "notes-\(todayStamp).bin"
-            ) { result in
-                if case .success(let url) = result {
-                    viewModel.finishExport(saveURL: url)
-                } else {
-                    viewModel.finishExport(saveURL: nil)
                 }
             }
             .fileImporter(
@@ -599,10 +601,8 @@ struct SettingsView: View {
     }
 
     private func pendingExportData() -> Data {
-        guard let url = try? viewModel.exportURL() else { return Data() }
-        let data = (try? Data(contentsOf: url)) ?? Data()
-        viewModel.repo.discard(export: url)
-        return data
+        guard let url = viewModel.pendingExportFileURL() else { return Data() }
+        return (try? Data(contentsOf: url)) ?? Data()
     }
 
     private func pendingMarkdownData() -> Data {

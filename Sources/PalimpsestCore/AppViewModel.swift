@@ -1464,6 +1464,15 @@ public final class AppViewModel: ObservableObject {
         }
     }
 
+    public func backupData() -> Data {
+        do {
+            return Data(try repo.backupBytes())
+        } catch {
+            fail("Could not create backup")
+            return Data()
+        }
+    }
+
     public func backupToURL(_ url: URL) {
         work {
             let bytes = try self.repo.backupBytes()
@@ -1547,8 +1556,15 @@ public final class AppViewModel: ObservableObject {
         }
     }
 
+    public func pendingExportFileURL() -> URL? {
+        return pendingExportURL
+    }
+
     public func exportURL() throws -> URL {
-        try repo.exportVault(password: "temp")
+        if let existing = pendingExportURL, FileManager.default.fileExists(atPath: existing.path) {
+            return existing
+        }
+        return try repo.exportVault(password: "temp")
     }
 
     // MARK: - Draft persistence
