@@ -1,0 +1,47 @@
+Palimpsest for iOS
+Copyright (C) 2026 Anton Maurer
+
+This repository is a native iOS (Swift + SwiftUI) port of Palimpsest,
+an Android encrypted diary and notes application with deniable vaults.
+
+Upstream Project
+  Repository: https://github.com/tetogon/Palimpsest
+  Name:       Palimpsest
+  Commit:     1c6728c7d5471de17f2361e324b5ed32859d7497
+  License:    GNU General Public License v3.0 or later (GPL-3.0-or-later)
+  Authors:    tetogon and Palimpsest contributors
+
+Upstream Components Ported
+  - core/ (Kotlin specification and test vectors)
+  - core-rs/ (Rust vault core implementation)
+  - app/ (Kotlin/Jetpack Compose Android application)
+
+Changes in This Port
+  - Reimplemented all cryptography (BLAKE2b, Argon2id, XChaCha20-Poly1305,
+    random generation) natively in Swift without external dynamic libraries.
+  - Reimplemented the container format v1, multiplexed heap, nonce cache,
+    deniable keywrap discovery, multi-vault merge, armed wipe, backup/restore,
+    raw vault export/import, delta sync, and chaff generation in Swift.
+  - Reimplemented all data models, parsers, and engines (TLV, frames, ops,
+    attachments, repeat rules, vault state, session, Markdown, syntax
+    highlighting, document blocks, links/graph, tasks/calendars, unsaved
+    draft codec, Markdown export ZIP, drafts, password strength, media prep,
+    clipboard guard, crash log, settings, repository, and ViewModel) in Swift.
+  - Reimplemented all user interface screens and dialogs in SwiftUI for iOS 16+.
+  - Ported upstream Kotlin unit tests to XCTest and added integration and
+    XCUITest end-to-end UI tests.
+
+License
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, version 3 of the License.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program. If not, see <https://www.gnu.org/licenses/>.
+  The full text of the license is provided in the LICENSE file in this
+  repository.
