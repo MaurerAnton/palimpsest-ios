@@ -218,11 +218,11 @@ final class VaultInner {
     func commitWithBlobs(
         heap: HeapFile,
         cipher: BlockCipher,
-        ops: [Op],
+        ops opsBatch: [Op],
         blobs: [(Nonce, [UInt8])]
     ) throws {
         let keys = try requireKeys()
-        for op in ops {
+        for op in opsBatch {
             guard case .put(let p) = op else { continue }
             var sizes: [Int] = [p.title.utf8.count, p.body.utf8.count, p.supersedes.count * 16]
             sizes.append(contentsOf: p.tags.map { $0.utf8.count })
@@ -232,14 +232,14 @@ final class VaultInner {
             }
         }
 
-        let encoded = ops.map { $0.encode() }
+        let encoded = opsBatch.map { $0.encode() }
         if let tooBig = encoded.first(where: { Frame.partCount($0.count) > Format.MAX_OP_PARTS }) {
             throw CoreError.tooLarge(UInt64(tooBig.count))
         }
 
         var data: [[UInt8]] = []
         var spans: [Range<Int>] = []
-        for (op, enc) in zip(ops, encoded) {
+        for (op, enc) in zip(opsBatch, encoded) {
             let start = data.count
             for frame in Frame.split(kind: .op, objectId: op.opId, data: enc) {
                 let nonce = Locator.nonce(key: keys.metaLoc)
@@ -258,7 +258,7 @@ final class VaultInner {
         batch.append(contentsOf: (0..<ChaffPolicy.onCommit(written: written)).map { _ in cipher.chaff() })
 
         let positions = try Container.appendShuffled(heap: heap, blocks: batch)
-        for (op, span) in zip(ops, spans) {
+        for (op, span) in zip(opsBatch, spans) {
             opBlocks[op.opId] = Array(positions[span])
             born[op.opId] = heap.copies()
             ops[op.opId] = op
@@ -1052,7 +1052,7 @@ final class VaultInner {
     func reload(heap: HeapFile, cipher: BlockCipher) throws -> UInt32 {
         guard let vKey = v else { throw CoreError.locked }
         let nonces = try heap.readNonces()
-        var fresh = try VaultInner.load(
+        let fresh = try VaultInner.load(
             heap: heap,
             cipher: cipher,
             vaultId: vaultId,
@@ -1144,17 +1144,17 @@ final class VaultInner {
     func close(heap: HeapFile, cipher: BlockCipher) throws {
         if keys == nil { return }
         let n = ChaffPolicy.onSessionEnd()
-        var error: Error? = nil
+        var savedError: Error? = nil
         if n > 0 {
             do {
                 let blocks = (0..<n).map { _ in cipher.chaff() }
                 _ = try Container.appendShuffled(heap: heap, blocks: blocks)
             } catch {
-                error = error
+                savedError = error
             }
         }
         wipe()
-        if let e = error { throw e }
+        if let e = savedError { throw e }
     }
 
     func wipe() {
