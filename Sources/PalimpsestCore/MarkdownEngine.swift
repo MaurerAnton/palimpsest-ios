@@ -360,8 +360,8 @@ public enum Md {
         guard markRange.location != NSNotFound else { return body }
         let ns = lines[line] as NSString
         let current = ns.substring(with: markRange)
-        ns = lines[line].replacingCharacters(in: Range(markRange, in: lines[line])!, with: current == " " ? "x" : " ")
-        lines[line] = ns
+        let updated = (lines[line] as NSString).replacingCharacters(in: markRange, with: current == " " ? "x" : " ")
+        lines[line] = updated
         return lines.joined(separator: "\n")
     }
 

@@ -151,7 +151,7 @@ public enum MarkdownExport {
             switch e.kind {
             case .note:
                 let chain = e.folderId.flatMap { folders[$0] } ?? []
-                let suffix = chain.joined { "/" + fileName($0).ifBlankOr("untitled") }
+                let suffix = chain.map { "/" + fileName($0).ifBlankOr("untitled") }.joined()
                 dir = "Notes" + suffix
             case .diary:
                 dir = "Diary"
@@ -330,7 +330,11 @@ extension String {
 
     fileprivate func joined(_ transform: (String) -> String) -> String {
         guard let first = first else { return "" }
-        let rest = dropFirst().map(transform).joined()
-        return transform(String(first)) + rest
+        let restTail = dropFirst()
+        var result = transform(String(first))
+        for ch in restTail {
+            result += transform(String(ch))
+        }
+        return result
     }
 }

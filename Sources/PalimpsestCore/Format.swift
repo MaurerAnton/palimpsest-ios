@@ -117,37 +117,33 @@ public enum LE {
     }
 
     public static func u64(_ v: UInt64) -> [UInt8] {
-        [
-            UInt8(v & 0xFF),
-            UInt8((v >> 8) & 0xFF),
-            UInt8((v >> 16) & 0xFF),
-            UInt8((v >> 24) & 0xFF),
-            UInt8((v >> 32) & 0xFF),
-            UInt8((v >> 40) & 0xFF),
-            UInt8((v >> 48) & 0xFF),
-            UInt8((v >> 56) & 0xFF)
-        ]
+        var out = [UInt8](repeating: 0, count: 8)
+        for i in 0..<8 {
+            out[i] = UInt8(truncatingIfNeeded: v >> UInt64(i * 8))
+        }
+        return out
     }
 
     public static func readU16(_ b: [UInt8], _ o: Int) -> UInt16 {
-        UInt16(b[o]) | (UInt16(b[o + 1]) << 8)
+        let lo = UInt16(b[o])
+        let hi = UInt16(b[o + 1]) << 8
+        return lo | hi
     }
 
     public static func readU32(_ b: [UInt8], _ o: Int) -> UInt32 {
-        UInt32(b[o])
-            | (UInt32(b[o + 1]) << 8)
-            | (UInt32(b[o + 2]) << 16)
-            | (UInt32(b[o + 3]) << 24)
+        let b0 = UInt32(b[o])
+        let b1 = UInt32(b[o + 1]) << 8
+        let b2 = UInt32(b[o + 2]) << 16
+        let b3 = UInt32(b[o + 3]) << 24
+        return b0 | b1 | b2 | b3
     }
 
     public static func readU64(_ b: [UInt8], _ o: Int) -> UInt64 {
-        UInt64(b[o])
-            | (UInt64(b[o + 1]) << 8)
-            | (UInt64(b[o + 2]) << 16)
-            | (UInt64(b[o + 3]) << 24)
-            | (UInt64(b[o + 4]) << 32)
-            | (UInt64(b[o + 5]) << 40)
-            | (UInt64(b[o + 6]) << 48)
-            | (UInt64(b[o + 7]) << 56)
+        var result: UInt64 = 0
+        for i in 0..<8 {
+            let byte = UInt64(b[o + i])
+            result |= byte << UInt64(i * 8)
+        }
+        return result
     }
 }
